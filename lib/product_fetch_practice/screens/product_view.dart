@@ -1,99 +1,115 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 import 'package:riverpod_tutorial/product_fetch_practice/provider/product_provider.dart';
+import 'package:riverpod_tutorial/product_fetch_practice/provider/product_model.dart';
 
-class ProductView extends ConsumerStatefulWidget {
+class ProductView extends ConsumerWidget {
   const ProductView({super.key});
-  @override
-  ConsumerState<ProductView> createState() => _ProductViewState();
-}
-
-class _ProductViewState extends ConsumerState<ProductView> {
-  @override
-  void initState() {
-    super.initState();
-    // Trigger the API request once the widget is inserted into the tree
-    Future.microtask(() => ref.read(productProvider.notifier).getProduct());
-  }
 
   @override
-  Widget build(BuildContext context) {
-    // Watch the state
-    final productState = ref.watch(productProvider);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final allProducts = ref.watch(productProvider);
     return Scaffold(
-      body: Builder(
-        builder: (context) {
-          // 1. Show loading indicator if loading
-          if (productState.isLoading) {
-            return const Center(child: CircularProgressIndicator());
+      body: allProducts.when(
+        data: (allProducts) {
+          final products = allProducts?.products ?? [];
+          if (products.isEmpty) {
+            return const Center(child: Text('No Products Found'));
           }
-          // 2. Show error if any
-          if (productState.error != null) {
-            return Center(child: Text('Error: ${productState.error}'));
-          }
-          final allProducts = productState.response;
-
-          // 3. Show list of products
           return ListView.builder(
-            itemCount: allProducts?.products.length ?? 0,
+            itemCount: products.length,
             itemBuilder: (context, index) {
-              final product = allProducts?.products[index];
-              final image =
-                  product?.thumbnail ??
-                  "https://cdn.dummyjson.com/product-images/beauty/essence-mascara-lash-princess/thumbnail.webp";
-              final title = product?.title ?? "No Title Found";
-              final description =
-                  product?.description ?? "No description Found";
-              final price = product?.price ?? 0;
-              return Container(
-                padding: EdgeInsets.all(15),
-                margin: EdgeInsets.symmetric(horizontal: 15, vertical: 8),
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                child: Row(
-                  children: [
-                    Image.network(
-                      height: 100,
-                      width: 80,
-                      fit: BoxFit.contain,
-                      image,
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          Text(
-                            description,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          Text(
-                            'Price: $price',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w400,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              );
+              return ProductItem(product: products[index]);
             },
           );
         },
+        error: (error, _) {
+          return Center(child: Text(error.toString()));
+        },
+        loading: () {
+          // Render a skeleton list with dummy products!
+          return Skeletonizer(
+            enabled: true,
+            child: ListView.builder(
+              itemCount: 5,
+              itemBuilder: (context, index) {
+                return const ProductItem(product: null);
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class ProductItem extends StatelessWidget {
+  final Product? product;
+
+  const ProductItem({super.key, this.product});
+
+  @override
+  Widget build(BuildContext context) {
+    final image =
+        product?.thumbnail ??
+        "https://cdn.dummyjson.com/product-images/beauty/essence-mascara-lash-princess/thumbnail.webp";
+    final title = product?.title ?? "Loading Product Title";
+    final description =
+        product?.description ??
+        "Loading Product Description detail text goes here";
+    final price = product?.price ?? 0;
+
+    return Container(
+      padding: const EdgeInsets.all(15),
+      margin: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade300,
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Row(
+        children: [
+          Image.network(
+            image,
+            height: 100,
+            width: 80,
+            fit: BoxFit.contain,
+            errorBuilder: (context, error, stackTrace) => const SizedBox(
+              height: 100,
+              width: 80,
+              child: Icon(Icons.image),
+            ),
+          ),
+          const SizedBox(width: 15),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  description,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                Text(
+                  'Price: $price',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
