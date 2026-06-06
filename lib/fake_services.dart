@@ -1,6 +1,6 @@
 import 'dart:math';
 
-class FakeServices {
+class  FakeServices {
   Future<String> getGreeting() async {
     await Future.delayed(Duration(seconds: 2));
 

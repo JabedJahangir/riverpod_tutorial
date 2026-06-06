@@ -7,8 +7,8 @@ class AsyncNotifierScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final asyncData = ref.watch(asyncGreetingProvider);
-    final asyncDataRefresh = ref.read(asyncGreetingProvider.notifier);
+    final asyncData = ref.watch(asyncGreetingProvider(5));
+    final asyncDataRefresh = ref.read(asyncGreetingProvider(5).notifier);
     return Scaffold(
       appBar: AppBar(title: Text('AsyncNotifierScreen')),
       body: asyncData.when(
